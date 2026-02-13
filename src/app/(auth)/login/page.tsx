@@ -32,7 +32,7 @@ export default function LoginPage() {
         <button
           type="button"
           onClick={signInWithGoogle}
-          className="w-full rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+          className="w-full hover:cursor-pointer rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
         >
           Continue with Google
         </button>

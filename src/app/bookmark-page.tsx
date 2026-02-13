@@ -21,6 +21,7 @@ export default function BookmarkPage({ userId }: { userId: string }) {
     // Single BroadcastChannel per user (we're not relying on Supabase Realtime
     // because the local browser environment was closing the channel)
     let broadcast: BroadcastChannel | null = null;
+    let pollInterval: NodeJS.Timeout | null = null;
 
     async function load() {
       const { data, error } = await supabaseClient
@@ -36,7 +37,7 @@ export default function BookmarkPage({ userId }: { userId: string }) {
       }
       setLoading(false);
 
-      // Cross-tab sync using BroadcastChannel
+      // Cross-tab sync using BroadcastChannel (same browser only)
       if (typeof BroadcastChannel !== "undefined") {
         broadcast = new BroadcastChannel(`bookmarks-${userId}`);
         broadcast.onmessage = (event) => {
@@ -58,6 +59,37 @@ export default function BookmarkPage({ userId }: { userId: string }) {
           }
         };
       }
+
+      // Polling for cross-browser sync (like Instagram/Facebook approach)
+      // Fetches fresh data every 15 seconds to catch changes from other browsers/devices
+      async function pollBookmarks() {
+        const { data, error } = await supabaseClient
+          .from("bookmarks")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
+
+        if (!error && data) {
+          setBookmarks((prev) => {
+            // Only update if the data actually changed (different IDs or count)
+            const prevIds = new Set(prev.map((b) => b.id));
+            const newIds = new Set(data.map((b) => b.id));
+
+            if (
+              prev.length !== data.length ||
+              prevIds.size !== newIds.size ||
+              [...prevIds].some((id) => !newIds.has(id)) ||
+              [...newIds].some((id) => !prevIds.has(id))
+            ) {
+              return data as Bookmark[];
+            }
+            return prev; // No change, keep existing state
+          });
+        }
+      }
+
+      // Start polling every 15 seconds (15000ms)
+      pollInterval = setInterval(pollBookmarks, 10000);
     }
 
     load();
@@ -65,6 +97,9 @@ export default function BookmarkPage({ userId }: { userId: string }) {
     return () => {
       if (broadcast) {
         broadcast.close();
+      }
+      if (pollInterval) {
+        clearInterval(pollInterval);
       }
     };
   }, [userId]);
@@ -131,11 +166,18 @@ export default function BookmarkPage({ userId }: { userId: string }) {
   return (
     <div className="flex min-h-screen justify-center px-4 py-10">
       <div className="w-full max-w-2xl rounded-2xl bg-white p-8 shadow-sm">
-        <header className="mb-6 flex items-center justify-between">
-          <h1 className="text-2xl text-black font-semibold tracking-tight">Your bookmarks</h1>
+        <header className="mb-6 flex items-center justify-between gap-3">
+          <div className="flex flex-col">
+            <h1 className="text-2xl text-black font-semibold tracking-tight">Your bookmarks</h1>
+            {!loading && (
+              <p className="text-xs text-zinc-500">
+                {bookmarks.length} bookmark{bookmarks.length === 1 ? "" : "s"}
+              </p>
+            )}
+          </div>
           <button
             onClick={logout}
-            className="rounded-md border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
+            className="rounded-md hover:cursor-pointer border border-zinc-200 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-50"
           >
             Log out
           </button>
@@ -162,7 +204,7 @@ export default function BookmarkPage({ userId }: { userId: string }) {
           </div>
           <button
             type="submit"
-            className="w-full rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 sm:w-auto"
+            className="w-full hover:cursor-pointer rounded-md bg-black px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800 sm:w-auto"
           >
             Add bookmark
           </button>
