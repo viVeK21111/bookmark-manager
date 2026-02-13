@@ -4,11 +4,11 @@ A real-time bookmark manager built with Next.js, Supabase, and Tailwind CSS. Use
 
 ## Features
 
-- 🔐 **Google OAuth Authentication** - Sign in with Google only (no email/password)
-- ➕ **Add Bookmarks** - Store URLs with custom titles
-- 🗑️ **Delete Bookmarks** - Remove bookmarks you no longer need
-- 🔒 **Private Bookmarks** - Each user can only see their own bookmarks (enforced by Row Level Security)
-- ⚡ **Real-time Sync** - Changes appear instantly across tabs in same browser and within 10 seconds in cross browsers
+-  **Google OAuth Authentication** - Sign in with Google only (no email/password)
+-  **Add Bookmarks** - Store URLs with custom titles
+-  **Delete Bookmarks** - Remove bookmarks you no longer need
+-  **Private Bookmarks** - Each user can only see their own bookmarks (enforced by Row Level Security)
+-  **Real-time Sync** - Changes appear instantly across tabs in same browser and within 10 seconds in cross browsers
   - **Same browser tabs**: Instant updates via BroadcastChannel API
   - **Different browsers/devices**: Updates every 10 seconds via polling
 
@@ -92,3 +92,15 @@ bookmark-manager/
 ## Vercel Deployment
 
 vercel link: https://bookmark-manager-taupe.vercel.app/
+
+## setup process
+
+1) git clone, npm install
+2) create supabase project and get public anon and pulic supbase base url of project
+3) Create table and enable RSL with policies to read,write and delete the rows
+4) setup Oauth credentials on google cloude console and we get client id and client secret for oauth
+5) Enable google in supabase dashboard < Authentication < sigin/providers < enable google and paste the oauth ids here
+5) Paste the callback url from supbase in oauth page of google cloud console
+6) In .env.local put NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY which are being used to create supabase client
+7) push to git and deploy in vercel
+8) Add production link of vercel in supabase dash board < Authentication < url configuration in site url and redirect url. Also add localhost:3000 in redirect url.
